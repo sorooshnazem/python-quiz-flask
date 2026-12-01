@@ -44,7 +44,7 @@ Python Quiz - SOPRO
 
                 <!-- SCORE -->
 
-                <div class="col-md-4">
+                <div class="{{ 'col-md-3' if lesson_name else 'col-md-4' }}">
 
                     <div
                         class="
@@ -71,7 +71,7 @@ Python Quiz - SOPRO
 
                 <!-- TOPIC -->
 
-                <div class="col-md-4">
+                <div class="{{ 'col-md-3' if lesson_name else 'col-md-4' }}">
 
                     <div
                         class="
@@ -89,11 +89,7 @@ Python Quiz - SOPRO
 
                         <div class="fw-bold">
 
-                            {% if selected_topic %}
-                                {{ selected_topic }}
-                            {% else %}
-                                Python
-                            {% endif %}
+                            {{ topic_name }}
 
                         </div>
 
@@ -101,10 +97,25 @@ Python Quiz - SOPRO
 
                 </div>
 
+                {% if lesson_name %}
+                <div class="col-md-3">
+                    <div class="card border-0 shadow-sm rounded-4 h-100">
+                        <div class="card-body text-center">
+                            <div class="text-muted small fw-bold">
+                                LESSON
+                            </div>
+                            <div class="fs-5 fw-bold">
+                                {{ lesson_name }}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
 
                 <!-- DIFFICULTY -->
 
-                <div class="col-md-4">
+                <div class="{{ 'col-md-3' if lesson_name else 'col-md-4' }}">
 
                     <div
                         class="
@@ -266,6 +277,18 @@ Python Quiz - SOPRO
                                     type="hidden"
                                     name="topic"
                                     value="{{ selected_topic }}"
+                                >
+
+                            {% endif %}
+
+                            <!-- KEEP LESSON -->
+
+                            {% if selected_lesson %}
+
+                                <input
+                                    type="hidden"
+                                    name="lesson"
+                                    value="{{ selected_lesson }}"
                                 >
 
                             {% endif %}
@@ -442,7 +465,7 @@ Python Quiz - SOPRO
                         ============================================== -->
 
                         <a
-                            href="/quiz{% if selected_topic or selected_difficulty %}?{% endif %}{% if selected_topic %}topic={{ selected_topic }}{% endif %}{% if selected_topic and selected_difficulty %}&{% endif %}{% if selected_difficulty %}difficulty={{ selected_difficulty }}{% endif %}"
+                            href="{{ url_for('quiz', topic=selected_topic or None, lesson=selected_lesson or None, difficulty=selected_difficulty or None) }}"
                             class="
                                 btn
                                 btn-primary
@@ -475,10 +498,10 @@ Python Quiz - SOPRO
             >
 
                 <a
-                    href="/lessons"
+                    href="{{ url_for('lesson_detail', lesson_id=selected_lesson) if selected_lesson else '/lessons' }}"
                     class="text-decoration-none"
                 >
-                    ← Back to Lessons
+                    ← {{ 'Back to Lesson' if selected_lesson else 'Back to Lessons' }}
                 </a>
 
                 <a

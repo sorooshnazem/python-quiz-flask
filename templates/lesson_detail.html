@@ -580,12 +580,27 @@
 
                         </p>
 
-                        <a
-                            href="/quiz/difficulty?topic={{ lesson[4] }}"
-                            class="btn btn-primary btn-lg px-4"
-                        >
-                            🧠 Test your knowledge
-                        </a>
+                        <div class="d-flex flex-wrap justify-content-center gap-3">
+
+                            {% if question_count > 0 %}
+
+                                <a
+                                    href="{{ url_for('quiz', topic=lesson[4], lesson=lesson[0]) }}"
+                                    class="btn btn-primary btn-lg px-4"
+                                >
+                                    Start Lesson Quiz ({{ question_count }})
+                                </a>
+
+                            {% endif %}
+
+                            <a
+                                href="{{ url_for('quiz_difficulty', topic=lesson[4]) }}"
+                                class="btn btn-outline-primary btn-lg px-4"
+                            >
+                                Start Topic Quiz
+                            </a>
+
+                        </div>
 
                     </div>
 

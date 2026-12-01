@@ -82,6 +82,7 @@ Modifica domanda
 
         <select
             class="form-select"
+            id="topic_id"
             name="topic_id"
             required
         >
@@ -95,6 +96,36 @@ Modifica domanda
                     {{ topic[1] }}
                 </option>
 
+            {% endfor %}
+
+        </select>
+
+    </div>
+
+    <!-- LEZIONE OPZIONALE -->
+    <div class="mb-3">
+
+        <label for="lesson_id" class="form-label">
+            Lezione (opzionale)
+        </label>
+
+        <select
+            class="form-select"
+            id="lesson_id"
+            name="lesson_id"
+        >
+            <option value="">
+                Nessuna lezione (quiz generale del topic)
+            </option>
+
+            {% for lesson in lessons %}
+                <option
+                    value="{{ lesson[0] }}"
+                    data-topic-id="{{ lesson[2] }}"
+                    {% if question[9] == lesson[0] %}selected{% endif %}
+                >
+                    {{ lesson[1] }}
+                </option>
             {% endfor %}
 
         </select>
@@ -161,5 +192,41 @@ Modifica domanda
     </a>
 
 </form>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const topicSelect = document.getElementById("topic_id");
+    const lessonSelect = document.getElementById("lesson_id");
+
+    function filterLessons(resetSelection) {
+
+        const selectedTopic = topicSelect.value;
+
+        if (resetSelection) {
+            lessonSelect.value = "";
+        }
+
+        for (const option of lessonSelect.options) {
+
+            if (option.value === "") {
+                option.hidden = false;
+            } else {
+                option.hidden =
+                    option.dataset.topicId !== selectedTopic;
+            }
+        }
+    }
+
+    // Quando cambia il Topic, azzera la lezione
+    topicSelect.addEventListener("change", function () {
+        filterLessons(true);
+    });
+
+    // Al caricamento mantiene la lezione già associata
+    filterLessons(false);
+
+});
+</script>
 
 {% endblock %}

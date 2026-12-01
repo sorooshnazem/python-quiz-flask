@@ -345,10 +345,15 @@ def quiz():
 
     if request.method == "POST":
         selected_topic = request.form.get("topic")
+        selected_lesson = request.form.get("lesson")
         selected_difficulty = request.form.get("difficulty")
     else:
         selected_topic = request.args.get("topic")
+        selected_lesson = request.args.get("lesson")
         selected_difficulty = request.args.get("difficulty")
+
+    if selected_lesson in ("", "None", None):
+        selected_lesson = None
 
     if selected_topic in ("", "None", None):
         selected_topic = None
@@ -396,6 +401,45 @@ def quiz():
         return "Python course not found", 404
 
     course_id = course[0]
+
+    # -----------------------------------
+    # RECUPERA NOME DEL TOPIC
+    # -----------------------------------
+
+    topic_name = "Python"
+
+    if selected_topic:
+        cursor.execute("""
+            SELECT name
+            FROM topics
+            WHERE id = ?
+            AND course_id = ?
+        """, (selected_topic, course_id))
+
+        topic = cursor.fetchone()
+
+        if topic:
+            topic_name = topic[0]
+
+    # -----------------------------------
+    # RECUPERA TITOLO DELLA LEZIONE
+    # -----------------------------------
+
+    lesson_name = None
+
+    if selected_lesson:
+        cursor.execute("""
+            SELECT lessons.title
+            FROM lessons
+            JOIN topics ON lessons.topic_id = topics.id
+            WHERE lessons.id = ?
+            AND topics.course_id = ?
+        """, (selected_lesson, course_id))
+
+        lesson = cursor.fetchone()
+
+        if lesson:
+            lesson_name = lesson[0]
 
     # =========================================================
     # POST
@@ -476,6 +520,9 @@ def quiz():
             message=message,
             score=score,
             selected_topic=selected_topic,
+            topic_name=topic_name,
+            selected_lesson=selected_lesson,
+            lesson_name=lesson_name,
             selected_difficulty=selected_difficulty,
             answered=True,
             selected_answer=answer,
@@ -488,60 +535,34 @@ def quiz():
     # RECUPERA UNA NUOVA DOMANDA
     # =========================================================
 
-    if selected_topic and selected_difficulty:
+    # -----------------------------------
+    # RECUPERA UNA DOMANDA CASUALE
+    # CON FILTRI OPZIONALI
+    # -----------------------------------
 
-        cursor.execute("""
-            SELECT *
-            FROM questions
-            WHERE course_id = ?
-            AND topic_id = ?
-            AND difficulty = ?
-            ORDER BY RANDOM()
-            LIMIT 1
-        """, (
-            course_id,
-            selected_topic,
-            selected_difficulty
-        ))
+    query = """
+        SELECT *
+        FROM questions
+        WHERE course_id = ?
+    """
 
-    elif selected_topic:
+    params = [course_id]
 
-        cursor.execute("""
-            SELECT *
-            FROM questions
-            WHERE course_id = ?
-            AND topic_id = ?
-            ORDER BY RANDOM()
-            LIMIT 1
-        """, (
-            course_id,
-            selected_topic
-        ))
+    if selected_topic:
+        query += " AND topic_id = ?"
+        params.append(selected_topic)
 
-    elif selected_difficulty:
+    if selected_lesson:
+        query += " AND lesson_id = ?"
+        params.append(selected_lesson)
 
-        cursor.execute("""
-            SELECT *
-            FROM questions
-            WHERE course_id = ?
-            AND difficulty = ?
-            ORDER BY RANDOM()
-            LIMIT 1
-        """, (
-            course_id,
-            selected_difficulty
-        ))
+    if selected_difficulty:
+        query += " AND difficulty = ?"
+        params.append(selected_difficulty)
 
-    else:
+    query += " ORDER BY RANDOM() LIMIT 1"
 
-        cursor.execute("""
-            SELECT *
-            FROM questions
-            WHERE course_id = ?
-            ORDER BY RANDOM()
-            LIMIT 1
-        """, (course_id,))
-
+    cursor.execute(query, params)
     question = cursor.fetchone()
 
     if question is None:
@@ -551,6 +572,9 @@ def quiz():
         return render_template(
             "quiz_empty.html",
             selected_topic=selected_topic,
+            topic_name=topic_name,
+            selected_lesson=selected_lesson,
+            lesson_name=lesson_name,
             selected_difficulty=selected_difficulty
         )
 
@@ -566,6 +590,9 @@ def quiz():
         message="",
         score=score,
         selected_topic=selected_topic,
+        topic_name=topic_name,
+        selected_lesson=selected_lesson,
+        lesson_name=lesson_name,
         selected_difficulty=selected_difficulty,
         answered=False,
         selected_answer=None,
@@ -602,6 +629,7 @@ def admin():
     message = ""
 
     selected_topic = request.args.get("topic")
+    selected_lesson = request.args.get("lesson", "")
     selected_difficulty = request.args.get("difficulty")
 
     # -----------------------------------
@@ -641,6 +669,12 @@ def admin():
 
         topic_id = request.form.get(
             "topic_id",
+            ""
+        ).strip()
+
+        # Lezione associata alla domanda (opzionale)
+        lesson_id = request.form.get(
+            "lesson_id",
             ""
         ).strip()
 
@@ -761,6 +795,28 @@ def admin():
             else:
 
                 # -------------------------------------------------
+                # VALIDAZIONE DELLA LEZIONE (OPZIONALE)
+                # -------------------------------------------------
+
+                if lesson_id:
+
+                    cursor.execute("""
+                        SELECT id
+                        FROM lessons
+                        WHERE id = ?
+                        AND topic_id = ?
+                    """, (
+                        lesson_id,
+                        topic_id
+                    ))
+
+                    lesson = cursor.fetchone()
+
+                    if lesson is None:
+                        connection.close()
+                        return "La lezione non appartiene all'argomento selezionato.", 400
+
+                # -------------------------------------------------
                 # INSERISCE LA DOMANDA
                 # -------------------------------------------------
 
@@ -775,9 +831,10 @@ def admin():
                         correct_answer,
                         course_id,
                         topic_id,
-                        difficulty
+                        difficulty,
+                        lesson_id
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     question,
                     option1,
@@ -787,7 +844,8 @@ def admin():
                     correct_answer,
                     course_id,
                     topic_id,
-                    difficulty
+                    difficulty,
+                    int(lesson_id) if lesson_id else None
                 ))
 
                 connection.commit()
@@ -815,111 +873,69 @@ def admin():
     topics = cursor.fetchall()
 
     # -----------------------------------
+    # RECUPERA LE LEZIONI PYTHON
+    # -----------------------------------
+    cursor.execute("""
+        SELECT
+            lessons.id,
+            lessons.title,
+            lessons.topic_id
+        FROM lessons
+        JOIN topics
+            ON lessons.topic_id = topics.id
+        JOIN courses
+            ON topics.course_id = courses.id
+        WHERE courses.name = ?
+        ORDER BY topics.name, lessons.lesson_order
+    """, ("Python",))
+
+    lessons = cursor.fetchall()
+
+
+    # -----------------------------------
     # RECUPERA LE DOMANDE
-    # CON FILTRO TOPIC + DIFFICULTY
+    # CON FILTRI OPZIONALI
     # -----------------------------------
 
-    if selected_topic and selected_difficulty:
+    query = """
+        SELECT
+            questions.id,
+            questions.question,
+            questions.option1,
+            questions.option2,
+            questions.option3,
+            questions.option4,
+            questions.correct_answer,
+            topics.name,
+            questions.difficulty,
+            lessons.title
+        FROM questions
+        LEFT JOIN topics
+            ON questions.topic_id = topics.id
+        LEFT JOIN lessons
+            ON questions.lesson_id = lessons.id
+        JOIN courses
+            ON questions.course_id = courses.id
+        WHERE courses.name = ?
+    """
 
-        cursor.execute("""
-            SELECT
-                questions.id,
-                questions.question,
-                questions.option1,
-                questions.option2,
-                questions.option3,
-                questions.option4,
-                questions.correct_answer,
-                topics.name,
-                questions.difficulty
-            FROM questions
-            LEFT JOIN topics
-                ON questions.topic_id = topics.id
-            JOIN courses
-                ON questions.course_id = courses.id
-            WHERE courses.name = ?
-            AND questions.topic_id = ?
-            AND questions.difficulty = ?
-            ORDER BY questions.id DESC
-        """, (
-            "Python",
-            selected_topic,
-            selected_difficulty
-        ))
+    params = ["Python"]
 
-    elif selected_topic:
+    if selected_topic:
+        query += " AND questions.topic_id = ?"
+        params.append(selected_topic)
 
-        cursor.execute("""
-            SELECT
-                questions.id,
-                questions.question,
-                questions.option1,
-                questions.option2,
-                questions.option3,
-                questions.option4,
-                questions.correct_answer,
-                topics.name,
-                questions.difficulty
-            FROM questions
-            LEFT JOIN topics
-                ON questions.topic_id = topics.id
-            JOIN courses
-                ON questions.course_id = courses.id
-            WHERE courses.name = ?
-            AND questions.topic_id = ?
-            ORDER BY questions.id DESC
-        """, (
-            "Python",
-            selected_topic
-        ))
+    if selected_lesson:
+        query += " AND questions.lesson_id = ?"
+        params.append(selected_lesson)
 
-    elif selected_difficulty:
+    if selected_difficulty:
+        query += " AND questions.difficulty = ?"
+        params.append(selected_difficulty)
 
-        cursor.execute("""
-            SELECT
-                questions.id,
-                questions.question,
-                questions.option1,
-                questions.option2,
-                questions.option3,
-                questions.option4,
-                questions.correct_answer,
-                topics.name,
-                questions.difficulty
-            FROM questions
-            LEFT JOIN topics
-                ON questions.topic_id = topics.id
-            JOIN courses
-                ON questions.course_id = courses.id
-            WHERE courses.name = ?
-            AND questions.difficulty = ?
-            ORDER BY questions.id DESC
-        """, (
-            "Python",
-            selected_difficulty
-        ))
+    query += " ORDER BY questions.id DESC"
 
-    else:
-
-        cursor.execute("""
-            SELECT
-                questions.id,
-                questions.question,
-                questions.option1,
-                questions.option2,
-                questions.option3,
-                questions.option4,
-                questions.correct_answer,
-                topics.name,
-                questions.difficulty
-            FROM questions
-            LEFT JOIN topics
-                ON questions.topic_id = topics.id
-            JOIN courses
-                ON questions.course_id = courses.id
-            WHERE courses.name = ?
-            ORDER BY questions.id DESC
-        """, ("Python",))
+    cursor.execute(query, params)
 
     questions = cursor.fetchall()
 
@@ -930,7 +946,9 @@ def admin():
         message=message,
         questions=questions,
         topics=topics,
+        lessons=lessons,
         selected_topic=selected_topic,
+        selected_lesson=selected_lesson,
         selected_difficulty=selected_difficulty
     )
 
@@ -969,6 +987,7 @@ def edit_question(question_id):
         option3 = request.form.get("option3")
         option4 = request.form.get("option4")
         topic_id = request.form.get("topic_id")
+        lesson_id = request.form.get("lesson_id", "").strip()
         correct_option = request.form.get("correct_answer")
 
         options = {
@@ -980,6 +999,31 @@ def edit_question(question_id):
 
         correct_answer = options.get(correct_option)
 
+        # -----------------------------------
+        # VALIDAZIONE DELLA LEZIONE
+        # -----------------------------------
+        if lesson_id:
+
+            if not lesson_id.isdigit():
+                connection.close()
+                return "ID lezione non valido.", 400
+
+            cursor.execute("""
+                SELECT id
+                FROM lessons
+                WHERE id = ?
+                AND topic_id = ?
+            """, (
+                int(lesson_id),
+                topic_id
+            ))
+
+            lesson = cursor.fetchone()
+
+            if lesson is None:
+                connection.close()
+                return "La lezione non appartiene al Topic selezionato.", 400
+
         cursor.execute("""
             UPDATE questions
             SET
@@ -989,7 +1033,8 @@ def edit_question(question_id):
                 option3 = ?,
                 option4 = ?,
                 correct_answer = ?,
-                topic_id = ?
+                topic_id = ?,
+                lesson_id = ?
             WHERE id = ?
         """, (
             question_text,
@@ -999,6 +1044,7 @@ def edit_question(question_id):
             option4,
             correct_answer,
             topic_id,
+            int(lesson_id) if lesson_id else None,
             question_id
         ))
 
@@ -1017,7 +1063,8 @@ def edit_question(question_id):
             option4,
             correct_answer,
             topic_id,
-            difficulty
+            difficulty,
+            lesson_id
         FROM questions
         WHERE id = ?
     """, (question_id,))
@@ -1039,12 +1086,32 @@ def edit_question(question_id):
 
     topics = cursor.fetchall()
 
+    # -----------------------------------
+    # RECUPERA LE LEZIONI PYTHON
+    # -----------------------------------
+    cursor.execute("""
+        SELECT
+            lessons.id,
+            lessons.title,
+            lessons.topic_id
+        FROM lessons
+        JOIN topics
+            ON lessons.topic_id = topics.id
+        JOIN courses
+            ON topics.course_id = courses.id
+        WHERE courses.name = ?
+        ORDER BY topics.name, lessons.lesson_order
+    """, ("Python",))
+
+    lessons = cursor.fetchall()
+
     connection.close()
 
     return render_template(
         "edit_question.html",
         question=question,
-        topics=topics
+        topics=topics,
+        lessons=lessons
     )
 
 @app.route("/quiz/topics")
@@ -1231,6 +1298,19 @@ def lesson_detail(lesson_id):
 
     blocks = cursor.fetchall()
 
+    # ---------------------------------------------------------
+    # COUNT LESSON QUESTIONS
+    # ---------------------------------------------------------
+
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM questions
+        WHERE lesson_id = ?
+        AND topic_id = ?
+    """, (lesson_id, lesson[4]))
+
+    question_count = cursor.fetchone()[0]
+
     connection.close()
 
     # ---------------------------------------------------------
@@ -1241,6 +1321,7 @@ def lesson_detail(lesson_id):
         "lesson_detail.html",
         lesson=lesson,
         blocks=blocks,
+        question_count=question_count,
         previous_lesson=previous_lesson,
         next_lesson=next_lesson
     )

@@ -29,9 +29,19 @@ Quiz Not Available
 
                     <p class="text-muted fs-5 mb-4">
 
-                        Non ci sono ancora domande disponibili
-                        per questa combinazione di topic
-                        e difficoltà.
+                        {% if lesson_name %}
+
+                            Non ci sono ancora domande disponibili
+                            per la lezione
+                            <strong>{{ lesson_name }}</strong>.
+
+                        {% else %}
+
+                            Non ci sono ancora domande disponibili
+                            per questa combinazione di topic
+                            e difficoltà.
+
+                        {% endif %}
 
                     </p>
 
@@ -49,14 +59,21 @@ Quiz Not Available
                         </p>
 
                     {% endif %}
+                    <div class="d-flex flex-wrap justify-content-center gap-2">
 
-
-                    <div class="d-flex justify-content-center gap-2">
-
-                        {% if selected_topic %}
+                        {% if selected_lesson %}
 
                             <a
-                                href="/quiz/difficulty?topic={{ selected_topic }}"
+                                href="{{ url_for('lesson_detail', lesson_id=selected_lesson) }}"
+                                class="btn btn-primary"
+                            >
+                                Back to Lesson
+                            </a>
+
+                        {% elif selected_topic %}
+
+                            <a
+                                href="{{ url_for('quiz_difficulty', topic=selected_topic) }}"
                                 class="btn btn-primary"
                             >
                                 Choose another difficulty
@@ -64,9 +81,8 @@ Quiz Not Available
 
                         {% endif %}
 
-
                         <a
-                            href="/quiz/topics"
+                            href="{{ url_for('quiz_topics') }}"
                             class="btn btn-outline-secondary"
                         >
                             Choose another topic

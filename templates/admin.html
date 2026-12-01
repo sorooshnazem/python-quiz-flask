@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}
@@ -9,14 +10,9 @@ Admin
 <h1>Admin Panel</h1>
 
 <div class="mb-4">
-
-    <a
-        href="/admin/lessons"
-        class="btn btn-dark"
-    >
+    <a href="/admin/lessons" class="btn btn-dark">
         📚 Manage Lessons
     </a>
-
 </div>
 
 <h3 class="mt-4">Aggiungi una nuova domanda</h3>
@@ -79,36 +75,64 @@ Admin
         >
     </div>
 
+    <!-- TOPIC -->
     <div class="mb-3">
-
-        <label class="form-label">
+        <label for="topic_id" class="form-label">
             Topic
         </label>
 
         <select
             class="form-select"
+            id="topic_id"
             name="topic_id"
             required
         >
-
             <option value="">
                 Seleziona un topic
             </option>
 
             {% for topic in topics %}
-
                 <option value="{{ topic[0] }}">
                     {{ topic[1] }}
                 </option>
-
             {% endfor %}
-
         </select>
-
     </div>
 
+    <!-- LEZIONE OPZIONALE -->
     <div class="mb-3">
+        <label for="lesson_id" class="form-label">
+            Lezione (opzionale)
+        </label>
 
+        <select
+            class="form-select"
+            id="lesson_id"
+            name="lesson_id"
+        >
+            <option value="">
+                Nessuna lezione (quiz generale del topic)
+            </option>
+
+            {% for lesson in lessons %}
+                <option
+                    value="{{ lesson[0] }}"
+                    data-topic-id="{{ lesson[2] }}"
+                >
+                    {{ lesson[1] }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <small class="text-muted">
+            Seleziona una lezione per associare la domanda
+            a una lezione specifica, oppure lascia il campo
+            vuoto per un quiz generale del topic.
+        </small>
+    </div>
+
+    <!-- DIFFICULTY -->
+    <div class="mb-3">
         <label class="form-label">
             Difficulty
         </label>
@@ -118,7 +142,6 @@ Admin
             name="difficulty"
             required
         >
-
             <option value="Beginner" selected>
                 Beginner
             </option>
@@ -130,20 +153,24 @@ Admin
             <option value="Advanced">
                 Advanced
             </option>
-
         </select>
-
     </div>
 
+    <!-- RISPOSTA CORRETTA -->
     <div class="mb-3">
-        <label class="form-label">Risposta corretta</label>
+        <label class="form-label">
+            Risposta corretta
+        </label>
 
         <select
             class="form-select"
             name="correct_answer"
             required
         >
-            <option value="">Seleziona la risposta corretta</option>
+            <option value="">
+                Seleziona la risposta corretta
+            </option>
+
             <option value="1">Opzione 1</option>
             <option value="2">Opzione 2</option>
             <option value="3">Opzione 3</option>
@@ -161,6 +188,7 @@ Admin
 
 <h3>Domande presenti</h3>
 
+<!-- FILTRI DELLE DOMANDE -->
 <form method="GET" class="mb-4">
 
     <label class="form-label">
@@ -172,13 +200,11 @@ Admin
         class="form-select"
         onchange="this.form.submit()"
     >
-
         <option value="">
             Tutti
         </option>
 
         {% for topic in topics %}
-
             <option
                 value="{{ topic[0] }}"
                 {% if selected_topic == topic[0]|string %}
@@ -187,9 +213,27 @@ Admin
             >
                 {{ topic[1] }}
             </option>
-
         {% endfor %}
+    </select>
 
+    <label class="form-label mt-3">
+        Filtra per Lezione
+    </label>
+
+    <select name="lesson" class="form-select">
+        <option value="">Tutte le lezioni</option>
+
+        {% for lesson in lessons %}
+            <option
+                value="{{ lesson[0] }}"
+                data-topic-id="{{ lesson[2] }}"
+                {% if selected_lesson == lesson[0]|string %}
+                    selected
+                {% endif %}
+            >
+                {{ lesson[1] }}
+            </option>
+        {% endfor %}
     </select>
 
     <label class="form-label mt-3">
@@ -200,32 +244,36 @@ Admin
         name="difficulty"
         class="form-select"
     >
-
         <option value="">
             Tutte
         </option>
 
         <option
             value="Beginner"
-            {% if selected_difficulty == "Beginner" %}selected{% endif %}
+            {% if selected_difficulty == "Beginner" %}
+                selected
+            {% endif %}
         >
             Beginner
         </option>
 
         <option
             value="Intermediate"
-            {% if selected_difficulty == "Intermediate" %}selected{% endif %}
+            {% if selected_difficulty == "Intermediate" %}
+                selected
+            {% endif %}
         >
             Intermediate
         </option>
 
         <option
             value="Advanced"
-            {% if selected_difficulty == "Advanced" %}selected{% endif %}
+            {% if selected_difficulty == "Advanced" %}
+                selected
+            {% endif %}
         >
             Advanced
         </option>
-
     </select>
 
     <button
@@ -237,6 +285,7 @@ Admin
 
 </form>
 
+<!-- TABELLA DELLE DOMANDE -->
 <table class="table table-bordered table-striped mt-3">
 
     <thead>
@@ -248,9 +297,9 @@ Admin
             <th>Opzione 4</th>
             <th>Risposta corretta</th>
             <th>Topic</th>
+            <th>Lezione</th>
             <th>Difficulty</th>
             <th>Azioni</th>
-            
         </tr>
     </thead>
 
@@ -266,7 +315,15 @@ Admin
                 <td>{{ q[5] }}</td>
                 <td>{{ q[6] }}</td>
                 <td>{{ q[7] }}</td>
+                <td>
+                    {% if q[9] %}
+                        {{ q[9] }}
+                    {% else %}
+                        Quiz generale del Topic
+                    {% endif %}
+                </td>
                 <td>{{ q[8] }}</td>
+
                 <td>
                     <a
                         href="/admin/edit/{{ q[0] }}"
@@ -295,5 +352,40 @@ Admin
     </tbody>
 
 </table>
+
+<!-- FILTRO DINAMICO DELLE LEZIONI -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const topicSelect = document.getElementById("topic_id");
+    const lessonSelect = document.getElementById("lesson_id");
+
+    function filterLessons() {
+
+        const selectedTopic = topicSelect.value;
+
+        // Azzera la lezione selezionata
+        lessonSelect.value = "";
+
+        // Mostra soltanto le lezioni del topic scelto
+        for (const option of lessonSelect.options) {
+
+            if (option.value === "") {
+                option.hidden = false;
+            } else {
+                option.hidden =
+                    option.dataset.topicId !== selectedTopic;
+            }
+        }
+    }
+
+    // Aggiorna le lezioni quando cambia il topic
+    topicSelect.addEventListener("change", filterLessons);
+
+    // Applica il filtro al caricamento della pagina
+    filterLessons();
+
+});
+</script>
 
 {% endblock %}
