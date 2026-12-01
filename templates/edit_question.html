@@ -133,6 +133,23 @@ Modifica domanda
     </div>
 
     <div class="mb-3">
+        <label for="difficulty" class="form-label">
+            Difficulty
+        </label>
+
+        <select
+            class="form-select"
+            id="difficulty"
+            name="difficulty"
+            required
+        >
+            <option value="Beginner" {% if question[8] == "Beginner" %}selected{% endif %}>Beginner</option>
+            <option value="Intermediate" {% if question[8] == "Intermediate" %}selected{% endif %}>Intermediate</option>
+            <option value="Advanced" {% if question[8] == "Advanced" %}selected{% endif %}>Advanced</option>
+        </select>
+    </div>
+
+    <div class="mb-3">
 
         <label class="form-label">
             Risposta corretta

@@ -988,6 +988,11 @@ def edit_question(question_id):
         option4 = request.form.get("option4")
         topic_id = request.form.get("topic_id")
         lesson_id = request.form.get("lesson_id", "").strip()
+        difficulty = request.form.get("difficulty", "").strip()
+        if difficulty not in ('Beginner', 'Intermediate', 'Advanced'):
+            connection.close()
+            return "Difficolta non valida.", 400
+
         correct_option = request.form.get("correct_answer")
 
         options = {
@@ -1034,6 +1039,7 @@ def edit_question(question_id):
                 option4 = ?,
                 correct_answer = ?,
                 topic_id = ?,
+                difficulty = ?,
                 lesson_id = ?
             WHERE id = ?
         """, (
@@ -1044,6 +1050,7 @@ def edit_question(question_id):
             option4,
             correct_answer,
             topic_id,
+            difficulty,
             int(lesson_id) if lesson_id else None,
             question_id
         ))
