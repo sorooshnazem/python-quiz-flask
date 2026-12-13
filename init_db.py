@@ -99,6 +99,8 @@ def init_db():
             course_id INTEGER,
             topic_id INTEGER,
             difficulty TEXT NOT NULL DEFAULT 'Beginner',
+            lesson_id INTEGER REFERENCES lessons(id),
+            code_snippet TEXT DEFAULT NULL,
 
             FOREIGN KEY (course_id)
                 REFERENCES courses(id),

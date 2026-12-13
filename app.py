@@ -647,6 +647,14 @@ def admin():
             ""
         ).strip()
 
+        code_snippet = request.form.get(
+            "code_snippet",
+            ""
+        )
+
+        if not code_snippet.strip():
+            code_snippet = None
+
         option1 = request.form.get(
             "option1",
             ""
@@ -832,9 +840,10 @@ def admin():
                         course_id,
                         topic_id,
                         difficulty,
-                        lesson_id
+                        lesson_id,
+                        code_snippet
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """, (
                     question,
                     option1,
@@ -845,7 +854,8 @@ def admin():
                     course_id,
                     topic_id,
                     difficulty,
-                    int(lesson_id) if lesson_id else None
+                    int(lesson_id) if lesson_id else None,
+                    code_snippet
                 ))
 
                 connection.commit()
@@ -908,7 +918,8 @@ def admin():
             questions.correct_answer,
             topics.name,
             questions.difficulty,
-            lessons.title
+            lessons.title,
+            questions.code_snippet
         FROM questions
         LEFT JOIN topics
             ON questions.topic_id = topics.id
@@ -982,6 +993,12 @@ def edit_question(question_id):
     if request.method == "POST":
 
         question_text = request.form.get("question")
+
+        code_snippet = request.form.get("code_snippet", "")
+
+        if not code_snippet.strip():
+            code_snippet = None
+
         option1 = request.form.get("option1")
         option2 = request.form.get("option2")
         option3 = request.form.get("option3")
@@ -1040,7 +1057,8 @@ def edit_question(question_id):
                 correct_answer = ?,
                 topic_id = ?,
                 difficulty = ?,
-                lesson_id = ?
+                lesson_id = ?,
+                code_snippet = ?
             WHERE id = ?
         """, (
             question_text,
@@ -1052,6 +1070,7 @@ def edit_question(question_id):
             topic_id,
             difficulty,
             int(lesson_id) if lesson_id else None,
+            code_snippet,
             question_id
         ))
 
@@ -1071,7 +1090,8 @@ def edit_question(question_id):
             correct_answer,
             topic_id,
             difficulty,
-            lesson_id
+            lesson_id,
+            code_snippet
         FROM questions
         WHERE id = ?
     """, (question_id,))

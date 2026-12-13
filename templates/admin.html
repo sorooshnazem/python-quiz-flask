@@ -35,6 +35,29 @@ Admin
         >
     </div>
 
+    <!-- OPTIONAL PYTHON CODE -->
+    <div class="mb-3">
+        <label for="code_snippet" class="form-label">
+            Codice Python (opzionale)
+        </label>
+
+        <textarea
+            class="form-control font-monospace"
+            id="code_snippet"
+            name="code_snippet"
+            rows="8"
+            spellcheck="false"
+            style="tab-size: 4; resize: vertical;"
+            placeholder="x = 10&#10;y = 3&#10;print(x % y)"
+        ></textarea>
+
+        <small class="text-muted">
+            Inserisci il codice Python mantenendo
+            indentazione e interruzioni di riga.
+            Lascia vuoto se la domanda non richiede codice.
+        </small>
+    </div>
+
     <div class="mb-3">
         <label class="form-label">Opzione 1</label>
         <input
@@ -291,6 +314,7 @@ Admin
     <thead>
         <tr>
             <th>Domanda</th>
+            <th>Code</th>
             <th>Opzione 1</th>
             <th>Opzione 2</th>
             <th>Opzione 3</th>
@@ -309,6 +333,22 @@ Admin
 
             <tr>
                 <td>{{ q[1] }}</td>
+                <td>
+                    {% if q[10] %}
+                        <button
+                            type="button"
+                            class="btn btn-sm btn-outline-success"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#code-preview-{{ q[0] }}"
+                            aria-expanded="false"
+                            aria-controls="code-preview-{{ q[0] }}"
+                        >
+                            Python
+                        </button>
+                    {% else %}
+                        <span class="text-muted">-</span>
+                    {% endif %}
+                </td>
                 <td>{{ q[2] }}</td>
                 <td>{{ q[3] }}</td>
                 <td>{{ q[4] }}</td>
@@ -346,6 +386,24 @@ Admin
                     </form>
                 </td>
             </tr>
+
+            {% if q[10] %}
+            <tr>
+                <td colspan="11" class="p-0 border-0">
+                    <div
+                        class="collapse"
+                        id="code-preview-{{ q[0] }}"
+                    >
+                        <div class="quiz-code-block m-3">
+                            <div class="quiz-code-header">
+                                Python
+                            </div>
+                            <pre class="quiz-code-content"><code>{{ q[10] | e }}</code></pre>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            {% endif %}
 
         {% endfor %}
 

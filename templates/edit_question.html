@@ -23,6 +23,30 @@ Modifica domanda
     </div>
 
 
+    <!-- OPTIONAL PYTHON CODE -->
+    <div class="mb-3">
+        <label for="code_snippet" class="form-label">
+            Codice Python (opzionale)
+        </label>
+
+        <textarea
+            class="form-control font-monospace"
+            id="code_snippet"
+            name="code_snippet"
+            rows="8"
+            spellcheck="false"
+            style="tab-size: 4; resize: vertical;"
+            placeholder="x = 10&#10;y = 3&#10;print(x % y)"
+        >
+{{ (question[10] or '') | e }}</textarea>
+
+        <small class="text-muted">
+            Modifica il codice Python mantenendo
+            indentazione e interruzioni di riga.
+            Lascia vuoto per rimuovere il codice.
+        </small>
+    </div>
+
     <div class="mb-3">
         <label class="form-label">Opzione 1</label>
 
